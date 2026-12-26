@@ -302,12 +302,22 @@ export function Editor(props: {
         setCleanVideo(`${videoUrl(doc.video, 'clean')}?t=${Date.now()}`);
         return;
       }
-      const done = await track<{ version: number }>(api.inpaint(doc.image, source, mask, params));
+      const done = await track<{ version: number; method: 'recovered' | 'repainted' }>(api.inpaint(doc.image, source, mask, params));
       await loadImage(versionUrl(doc.image, done.result.version));
       setResult(done.result.version);
       setMaskView('hidden');
       setComparing(true);
-      setNotice(`Done in ${done.elapsed.toFixed(1)} s.`);
+      const seconds = `${done.elapsed.toFixed(1)} s`;
+      const share = editor.area / (editor.width * editor.height);
+      if (done.result.method === 'recovered') {
+        setNotice(`Recovered the original photo under the watermark in ${seconds}.`);
+      } else if (params.engine === 'auto' && share > 0.15) {
+        setNotice(
+          `Repainted in ${seconds}. No repeating see-through mark was found, so this large area is a reconstruction.`,
+        );
+      } else {
+        setNotice(`Repainted in ${seconds}.`);
+      }
     } catch (problem) {
       fail(problem);
     }

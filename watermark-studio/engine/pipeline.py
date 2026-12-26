@@ -17,8 +17,10 @@ from .errors import StudioError
 from .lama import LamaEngine
 from .manager import ModelManager
 from .progress import Progress
+from .unblend import find_overlay, remove_overlay
 
-EngineName = Literal["lama", "sdxl", "flux"]
+EngineName = Literal["auto", "lama", "sdxl", "flux"]
+Method = Literal["recovered", "repainted"]
 BlendMode = Literal["auto", "feather", "poisson"]
 
 # LaMa: largest crop processed in one pass, and the tile used beyond that.
@@ -36,7 +38,7 @@ SOLID_RADIUS = 160
 
 @dataclass(frozen=True)
 class InpaintSettings:
-    engine: EngineName = "lama"
+    engine: EngineName = "auto"
     dilation: int = 6
     feather: int = 6
     blend: BlendMode = "auto"
@@ -205,14 +207,14 @@ def diffusion_fill(
 def inpaint(
     manager: ModelManager, image: np.ndarray, mask: np.ndarray, settings: InpaintSettings, progress: Progress
 ) -> np.ndarray:
-    """Remove the masked content. Pixels outside the refined mask are returned bit-identical."""
+    """Repaint the masked area. Pixels outside the refined mask are returned bit-identical."""
     if not mask.any():
         raise StudioError("The mask is empty. Paint over the watermark or run auto-detect first.")
     refined = masks.refine(mask, settings.dilation, settings.feather)
     if refined.fill.mean() > 0.95:
         raise StudioError("The mask covers almost the whole image, so there is nothing left to rebuild it from.")
 
-    if settings.engine == "lama":
+    if settings.engine in ("auto", "lama"):
         engine = load_lama(manager, progress.span(0.0, 0.2))
         repainted = lama_fill(engine, image, refined.fill, settings.context, progress.span(0.2, 0.95))
     else:
@@ -232,9 +234,30 @@ def inpaint(
     mode = settings.blend
     if mode == "auto":
         # LaMa already continues the surrounding tones; diffusion output profits from Poisson.
-        mode = "feather" if settings.engine == "lama" else "poisson"
+        mode = "feather" if settings.engine in ("auto", "lama") else "poisson"
     if mode == "poisson":
         repainted = blending.poisson(repainted, image, refined.fill)
     result = blending.composite(image, repainted, refined.alpha)
     progress.update(1.0, "Done")
     return result
+
+
+def clean(
+    manager: ModelManager, image: np.ndarray, mask: np.ndarray, settings: InpaintSettings, progress: Progress
+) -> tuple[np.ndarray, Method]:
+    """Remove what is masked with the best method for it, and say which one that was.
+
+    ``auto`` first tries to recover the photo under a repeated see-through overlay. The overlay is
+    then removed everywhere it repeats, including copies the mask missed. Anything else, such as
+    a single logo or an opaque mark, is repainted.
+    """
+    if not mask.any():
+        raise StudioError("The mask is empty. Paint over the watermark or run auto-detect first.")
+    if settings.engine == "auto":
+        overlay = find_overlay(image, mask, progress.span(0.0, 0.9))
+        if overlay is not None:
+            progress.update(0.92, "Recovering the photo underneath")
+            result = remove_overlay(image, overlay)
+            progress.update(1.0, "Done")
+            return result, "recovered"
+    return inpaint(manager, image, mask, settings, progress), "repainted"

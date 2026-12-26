@@ -14,7 +14,7 @@ from engine.video import VideoSettings
 
 
 class InpaintBody(BaseModel):
-    engine: Literal["lama", "sdxl", "flux"] = "lama"
+    engine: Literal["auto", "lama", "sdxl", "flux"] = "auto"
     dilation: int = Field(6, ge=0, le=64)
     feather: int = Field(6, ge=0, le=64)
     blend: Literal["auto", "feather", "poisson"] = "auto"

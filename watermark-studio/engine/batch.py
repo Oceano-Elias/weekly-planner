@@ -16,7 +16,7 @@ from utils.media import encode_picture, load_picture
 from .detection import DetectSettings, detect
 from .errors import JobCancelled
 from .manager import ModelManager
-from .pipeline import InpaintSettings, inpaint
+from .pipeline import InpaintSettings, clean
 from .progress import Progress
 
 log = logging.getLogger("studio.batch")
@@ -91,7 +91,8 @@ def process_batch(
         else:
             mask = place_mask(make_mask[0], picture.size, make_mask[1])
         if mask.any():
-            rgb = inpaint(manager, picture.rgb, mask, settings, span.span(0.4, 0.95))
+            rgb, method = clean(manager, picture.rgb, mask, settings, span.span(0.4, 0.95))
+            item.detail = "Original recovered" if method == "recovered" else "Repainted"
             picture, item.status = picture.with_pixels(rgb), "cleaned"
         else:
             item.status, item.detail = "unchanged", "Nothing detected"

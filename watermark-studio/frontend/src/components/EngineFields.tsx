@@ -2,7 +2,7 @@ import type { InpaintParams, ModelInfo } from '../lib/api';
 import { Checkbox, Disclosure, Segmented, Slider, TextField } from './ui';
 
 export const DEFAULT_INPAINT: InpaintParams = {
-  engine: 'lama',
+  engine: 'auto',
   dilation: 6,
   feather: 6,
   blend: 'auto',
@@ -21,21 +21,27 @@ export function EngineFields(props: {
   onChange: (patch: Partial<InpaintParams>) => void;
 }) {
   const { params, models, onChange } = props;
-  const pro = params.engine !== 'lama';
-  const model = models.find((item) => item.key === params.engine);
+  const pro = params.engine === 'sdxl' || params.engine === 'flux';
+  const model = models.find((item) => item.key === (params.engine === 'auto' ? 'lama' : params.engine));
   const guidance = params.guidance ?? (params.engine === 'flux' ? 30 : 6);
 
   return (
     <>
       <Segmented
-        label="Quality"
-        value={pro ? 'pro' : 'fast'}
+        label="Method"
+        value={pro ? 'pro' : params.engine}
         options={[
-          { value: 'fast', label: 'Fast', title: 'LaMa: clean backgrounds, text and logos' },
-          { value: 'pro', label: 'Studio Pro', title: 'Diffusion: faces, hair, fabric and large objects' },
+          { value: 'auto', label: 'Auto', title: 'Recovers the photo under see-through patterns, repaints the rest' },
+          { value: 'lama', label: 'Fast', title: 'Always repaints: plain backgrounds, small text and logos' },
+          { value: 'pro', label: 'Studio Pro', title: 'Repaints with diffusion: large objects and complex backgrounds' },
         ]}
-        onChange={(value) => onChange({ engine: value === 'fast' ? 'lama' : 'sdxl', guidance: null })}
+        onChange={(value) => onChange({ engine: value === 'pro' ? 'sdxl' : (value as 'auto' | 'lama'), guidance: null })}
       />
+      {params.engine === 'auto' && (
+        <p className="text-xs text-dim">
+          Recovers the real photo under a repeating see-through watermark. Anything else is repainted with Fast.
+        </p>
+      )}
       {pro && (
         <>
           <Segmented
@@ -62,7 +68,7 @@ export function EngineFields(props: {
           />
         </>
       )}
-      {model && !model.downloaded && (
+      {model && !model.downloaded && params.engine !== 'auto' && (
         <p className="text-xs text-dim">First use downloads {model.download_gb} GB. After that it works offline.</p>
       )}
       {pro && (

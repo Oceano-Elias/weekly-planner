@@ -40,10 +40,10 @@ def fake_inpaint(monkeypatch):
     def run(_manager, image, mask, _settings, _progress):
         result = image.copy()
         result[mask] = 255
-        return result
+        return result, "repainted"
 
-    monkeypatch.setattr(main, "inpaint", run)
-    monkeypatch.setattr(batch, "inpaint", run)
+    monkeypatch.setattr(main, "clean", run)
+    monkeypatch.setattr(batch, "clean", run)
 
 
 def test_edit_and_export(client, fake_inpaint):
@@ -53,7 +53,7 @@ def test_edit_and_export(client, fake_inpaint):
     image = client.post("/api/images", files={"file": ("photo.png", _png(pixels))}).json()
     assert (image["width"], image["height"]) == (120, 80)
     job = _wait(client, client.post(f"/api/images/{image['id']}/inpaint", files={"mask": _png(mask)}))
-    assert job["status"] == "done" and job["result"] == {"version": 1}
+    assert job["status"] == "done" and job["result"] == {"version": 1, "method": "repainted"}
     export = client.get(f"/api/images/{image['id']}/export", params={"version": 1, "format": "png"})
     assert "photo-clean.png" in export.headers["content-disposition"]
     result = np.asarray(Image.open(io.BytesIO(export.content)))

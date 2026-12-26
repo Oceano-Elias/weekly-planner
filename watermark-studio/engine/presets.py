@@ -1,4 +1,4 @@
-"""One-click presets: what to look for, how to mask it, and how to repaint it."""
+"""One-click presets: what to look for, how to mask it, and how to remove it."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class Preset:
     refine: str = "box"  # box | strokes | sam
     corners_only: bool = False
     tile: int | None = None
-    engine: str = "lama"
+    engine: str = "auto"
     dilation: int = 6
     feather: int = 6
     interactive: bool = False  # Starts click-to-segment instead of auto-detection.

@@ -1,4 +1,4 @@
-export type EngineName = 'lama' | 'sdxl' | 'flux';
+export type EngineName = 'auto' | 'lama' | 'sdxl' | 'flux';
 export type Refine = 'box' | 'strokes' | 'sam';
 export type ExportFormat = 'png' | 'webp' | 'jpg';
 

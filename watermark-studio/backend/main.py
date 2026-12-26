@@ -25,7 +25,7 @@ from engine import device, registry
 from engine.batch import BatchItem, process_batch
 from engine.detection import detect
 from engine.errors import StudioError
-from engine.pipeline import inpaint
+from engine.pipeline import clean
 from engine.presets import PRESETS
 from engine.video import process_video
 from utils import ffmpeg
@@ -247,8 +247,8 @@ def inpaint_image(
     drawn = _parse_mask(mask.file.read(), (record.width, record.height))
 
     def work(_job, manager, progress) -> dict:
-        result = inpaint(manager, images.pixels(image_id, version), drawn, body.settings(), progress)
-        return {"version": images.add_version(image_id, result)}
+        result, method = clean(manager, images.pixels(image_id, version), drawn, body.settings(), progress)
+        return {"version": images.add_version(image_id, result), "method": method}
 
     return jobs.submit("inpaint", work).as_dict()
 
