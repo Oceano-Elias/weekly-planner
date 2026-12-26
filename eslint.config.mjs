@@ -39,6 +39,6 @@ export default [
         },
     },
     {
-        ignores: ['dist/', 'src-tauri/', 'node_modules/', '*.config.js'],
+        ignores: ['dist/', 'src-tauri/', 'node_modules/', '*.config.js', 'watermark-studio/'],
     },
 ];
