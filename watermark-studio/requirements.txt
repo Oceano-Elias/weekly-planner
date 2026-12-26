@@ -1,0 +1,25 @@
+# Direct dependencies, pinned to a set that resolves to prebuilt macOS arm64 wheels
+# (macOS 14+, Python 3.11 or 3.12). constraints.txt pins everything they pull in.
+-c constraints.txt
+
+# Models
+torch==2.16.0
+torchvision==0.29.2
+transformers==5.24.1
+diffusers==0.43.0
+accelerate==1.16.0
+safetensors==0.8.0
+huggingface-hub==1.33.0
+mflux==0.25.0; sys_platform == "darwin"
+
+# Images
+numpy==2.4.6
+opencv-python==5.0.0.93
+pillow==13.0.0
+pillow-heif==1.9.0
+
+# Server
+fastapi==0.168.5
+uvicorn[standard]==0.58.0
+python-multipart==0.0.37
+psutil==7.2.2
